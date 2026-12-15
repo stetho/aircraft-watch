@@ -1,0 +1,14 @@
+services:
+  aircraft-watch:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: registry.stetho.me/aircraft-watch:latest
+    container_name: aircraft-watch
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+    environment:
+      - TAR1090_URL=http://192.168.1.7:8080/data/aircraft.json
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"

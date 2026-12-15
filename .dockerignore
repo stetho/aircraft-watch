@@ -1,0 +1,10 @@
+.git
+.github
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+notebooks/
+tests/
+data/
+README.md
