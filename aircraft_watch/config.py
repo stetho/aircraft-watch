@@ -42,6 +42,14 @@ LOW_ALTITUDE_THRESHOLD_FT = _env("LOW_ALTITUDE_THRESHOLD_FT", 5000, int)
 LADD_ALERT_COOLDOWN_HOURS = _env("LADD_ALERT_COOLDOWN_HOURS", 0, float)
 OTHER_DBFLAGS_ALERT_COOLDOWN_HOURS = _env("OTHER_DBFLAGS_ALERT_COOLDOWN_HOURS", 24, float)
 
+# Which rule categories are worth a notification. Everything else still
+# fires and is logged, it just doesn't notify. Categories: military,
+# interesting, pia, ladd, rare_type, low_altitude. LADD is excluded by
+# default: with Biggin Hill 6 miles away it is mostly business jets.
+NOTIFY_CATEGORIES = set(
+    c.strip() for c in _env("NOTIFY_CATEGORIES", "interesting,rare_type,low_altitude").split(",") if c.strip()
+)
+
 # Baseline-dependent rules (currently: rare-type-by-session-count) are
 # suppressed for this many days after the watch first starts collecting
 # data, since with an empty database EVERYTHING looks rare. dbFlags-based

@@ -127,8 +127,10 @@ def run_for_duration(duration_seconds: float = None) -> dict:  # pragma: no cove
             for session in closed:
                 db.close_session(conn, session)
                 verdict = stats.evaluate_session(conn, session, now=now)
-                if verdict.alert:
-                    flag = f" <-- ALERT: {'; '.join(verdict.reasons)}"
+                if verdict.notify:
+                    flag = f" <-- NOTIFY: {'; '.join(verdict.notify_reasons)}"
+                elif verdict.alert:
+                    flag = f" (logged only: {'; '.join(verdict.reasons)})"
                 elif verdict.suppressed:
                     flag = f" (warmup, suppressed: {'; '.join(verdict.suppressed)})"
                 else:

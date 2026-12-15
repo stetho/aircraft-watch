@@ -26,6 +26,12 @@ class RarityVerdict:
     reasons: list[str]
     # Reasons that would have fired but were held back (warm-up).
     suppressed: list[str] = field(default_factory=list)
+    # Subset of reasons whose category is in config.NOTIFY_CATEGORIES.
+    notify_reasons: list[str] = field(default_factory=list)
+
+    @property
+    def notify(self) -> bool:
+        return bool(self.notify_reasons)
 
 
 def _cooldown_hours(category: str) -> float:
@@ -42,6 +48,7 @@ def evaluate_session(conn, session: dict, now: float = None) -> RarityVerdict:
     """
     now = time.time() if now is None else now
     reasons: list[str] = []
+    notify_reasons: list[str] = []
     suppressed: list[str] = []
 
     # 1. dbFlags categories. Not baseline-dependent, never suppressed by
@@ -53,6 +60,8 @@ def evaluate_session(conn, session: dict, now: float = None) -> RarityVerdict:
         if db.was_recently_alerted(conn, session["hex"], category, _cooldown_hours(category), now):
             continue
         reasons.append(f"dbFlags set: {category}")
+        if category in config.NOTIFY_CATEGORIES:
+            notify_reasons.append(reasons[-1])
         db.record_alert(conn, session["hex"], category, now)
 
     # 2. Rare type by session count. Baseline-dependent, so held back
@@ -70,6 +79,8 @@ def evaluate_session(conn, session: dict, now: float = None) -> RarityVerdict:
                 suppressed.append(reason)
             else:
                 reasons.append(reason)
+                if "rare_type" in config.NOTIFY_CATEGORIES:
+                    notify_reasons.append(reason)
 
     # 3. Low and unidentified: more likely a glider, balloon or airship
     #    than a normal approach or departure.
@@ -81,7 +92,10 @@ def evaluate_session(conn, session: dict, now: float = None) -> RarityVerdict:
         and not t
     ):
         reasons.append(f"low altitude ({max_alt}ft) with no recognised type")
+        if "low_altitude" in config.NOTIFY_CATEGORIES:
+            notify_reasons.append(reasons[-1])
 
     return RarityVerdict(
-        hex=session["hex"], alert=bool(reasons), reasons=reasons, suppressed=suppressed
+        hex=session["hex"], alert=bool(reasons), reasons=reasons, suppressed=suppressed,
+        notify_reasons=notify_reasons,
     )
