@@ -4,6 +4,7 @@ Bit meanings per readsb: military = dbFlags & 1, interesting = dbFlags & 2,
 PIA = dbFlags & 4, LADD = dbFlags & 8.
 """
 
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -32,6 +33,12 @@ class RarityVerdict:
     @property
     def notify(self) -> bool:
         return bool(self.notify_reasons)
+
+
+# Airline-style callsign: three letters then a digit (EZY74LA, BAW123).
+# Such aircraft are scheduled traffic whose type is just missing from the
+# readsb database, so the low-and-unidentified rule ignores them.
+_AIRLINE_CALLSIGN = re.compile(r"^[A-Z]{3}\d")
 
 
 def _cooldown_hours(category: str) -> float:
@@ -90,10 +97,17 @@ def evaluate_session(conn, session: dict, now: float = None) -> RarityVerdict:
         and max_alt is not None
         and max_alt < config.LOW_ALTITUDE_THRESHOLD_FT
         and not t
+        and not session["hex"].startswith("~")  # non-ICAO (TIS-B/MLAT)
+        and not _AIRLINE_CALLSIGN.match(session.get("flight") or "")
+        and not db.was_recently_alerted(
+            conn, session["hex"], "low_altitude",
+            config.LOW_ALTITUDE_ALERT_COOLDOWN_HOURS, now,
+        )
     ):
         reasons.append(f"low altitude ({max_alt}ft) with no recognised type")
         if "low_altitude" in config.NOTIFY_CATEGORIES:
             notify_reasons.append(reasons[-1])
+        db.record_alert(conn, session["hex"], "low_altitude", now)
 
     return RarityVerdict(
         hex=session["hex"], alert=bool(reasons), reasons=reasons, suppressed=suppressed,

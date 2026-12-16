@@ -42,6 +42,10 @@ LOW_ALTITUDE_THRESHOLD_FT = _env("LOW_ALTITUDE_THRESHOLD_FT", 5000, int)
 LADD_ALERT_COOLDOWN_HOURS = _env("LADD_ALERT_COOLDOWN_HOURS", 0, float)
 OTHER_DBFLAGS_ALERT_COOLDOWN_HOURS = _env("OTHER_DBFLAGS_ALERT_COOLDOWN_HOURS", 24, float)
 
+# Low-and-unidentified alerts repeat for the same aircraft (circuits,
+# helicopters, signal drop-outs splitting one flight into sessions).
+LOW_ALTITUDE_ALERT_COOLDOWN_HOURS = _env("LOW_ALTITUDE_ALERT_COOLDOWN_HOURS", 24, float)
+
 # Which rule categories are worth a notification. Everything else still
 # fires and is logged, it just doesn't notify. Categories: military,
 # interesting, pia, ladd, rare_type, low_altitude. LADD is excluded by
